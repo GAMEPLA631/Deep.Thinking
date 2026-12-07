@@ -194,7 +194,7 @@
             width: 0%;
             background: linear-gradient(90deg, var(--cyan), var(--acid));
             border-radius: 10px;
-            transition: width 0.2s ease;
+            transition: width 0.25s ease;
         }
 
         .input-row {
@@ -397,8 +397,8 @@
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <span style="font-size: 0.85rem; color: var(--text-muted);">Zvoľ Model:</span>
                     <select id="modelSelector" class="model-select">
-                        <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC" selected>Qwen 2.5 (0.5B) - Ultra-rýchly (~350MB)</option>
-                        <option value="SmolLM2-360M-Instruct-q4f16_1-MLC">SmolLM2 (360M) - Mini model (~200MB)</option>
+                        <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC" selected>Qwen 2.5 (0.5B) - Rýchly (~350MB)</option>
+                        <option value="SmolLM2-360M-Instruct-q4f16_1-MLC">SmolLM2 (360M) - Ultra-ľahký (~200MB)</option>
                         <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 (1B) - Pokročilejší (~800MB)</option>
                     </select>
                 </div>
@@ -407,10 +407,10 @@
                 </button>
             </div>
 
-            <!-- Progress bar pre sťahovanie modelu -->
+            <!-- Ukazovateľ priebehu sťahovania v reálnom čase -->
             <div id="progressBox" class="progress-box">
                 <div class="progress-label">
-                    <span id="progressText">Inicializácia modelu...</span>
+                    <span id="progressText">Pripravujem sťahovanie...</span>
                     <span id="progressPercent">0%</span>
                 </div>
                 <div class="progress-bar-bg">
@@ -450,7 +450,7 @@
 
     <div id="toast" class="toast">Skopírované!</div>
 
-    <!-- WebLLM Module -->
+    <!-- WebLLM JavaScript Modul -->
     <script type="module">
         import * as webllm from "https://esm.run/@mlc-ai/web-llm";
 
@@ -477,43 +477,42 @@ When the user gives you a concept, generate an aggressive, studio-grade prompt s
 
 Do NOT write polite conversation. Output only the prompt in English.`;
 
-        // Funkcia na overenie existencie modelu v prebuilt konfigurácii
         function resolveModelId(desiredId) {
             const list = webllm.prebuiltAppConfig.model_list.map(m => m.model_id);
-            if (list.includes(desiredId)) {
-                return desiredId;
-            }
-            // Inteligentný fallback na najbližší zhodný model
-            const fallback = list.find(id => id.toLowerCase().includes("0.5b") || id.toLowerCase().includes("smollm2") || id.toLowerCase().includes("llama-3.2-1b"));
+            if (list.includes(desiredId)) return desiredId;
+            const fallback = list.find(id => id.toLowerCase().includes("0.5b") || id.toLowerCase().includes("smollm2"));
             return fallback || list[0];
         }
 
         window.initAI = async function() {
-            const desiredModel = modelSelector.value;
-            const targetModel = resolveModelId(desiredModel);
+            const targetModel = resolveModelId(modelSelector.value);
 
-            if (engine && loadedModelId === targetModel) {
-                return true;
-            }
+            if (engine && loadedModelId === targetModel) return true;
 
             if (!navigator.gpu) {
-                alert("Váš prehliadač alebo grafická karta nepodporuje WebGPU. Prosím, použite najnovší prehliadač Google Chrome, Brave alebo Edge na PC.");
+                alert("Váš prehliadač nepodporuje WebGPU. Použite najnovší Google Chrome alebo MS Edge na počítači s grafickou kartou.");
                 return false;
             }
 
             try {
                 progressBox.classList.add('active');
                 statusDot.className = 'status-dot loading';
-                statusText.innerText = "Sťahujem váhy modelu do GPU...";
+                statusText.innerText = "Pripravujem model...";
 
+                // Plynulý ukazovateľ od 0% po 100%
                 const initProgressCallback = (report) => {
-                    progressText.innerText = report.text;
-                    // Vytiahnutie percent
-                    const match = report.text.match(/(\d+)%/);
-                    if (match) {
-                        const pct = match[1] + '%';
-                        progressPercent.innerText = pct;
-                        progressBar.style.width = pct;
+                    let pctValue = Math.round((report.progress || 0) * 100);
+                    if (pctValue > 100) pctValue = 100;
+
+                    progressPercent.innerText = pctValue + '%';
+                    progressBar.style.width = pctValue + '%';
+
+                    if (report.text.includes("Start to fetch params") || report.text.includes("Fetching")) {
+                        progressText.innerText = `Sťahujem váhy modelu do prehliadača (${pctValue}% hotovo)...`;
+                    } else if (report.text.includes("Loading model to GPU")) {
+                        progressText.innerText = "Nahrávam model do grafickej karty (VRAM)...";
+                    } else {
+                        progressText.innerText = report.text;
                     }
                 };
 
@@ -523,14 +522,14 @@ Do NOT write polite conversation. Output only the prompt in English.`;
 
                 loadedModelId = targetModel;
                 statusDot.className = 'status-dot ready';
-                statusText.innerText = `AI Aktívna (${targetModel})`;
+                statusText.innerText = `AI Pripravená (${targetModel.split('-')[0]})`;
                 progressBox.classList.remove('active');
                 document.getElementById('btnInit').style.display = 'none';
                 return true;
             } catch (err) {
                 console.error(err);
                 statusDot.className = 'status-dot';
-                statusText.innerText = "Chyba inicializácie";
+                statusText.innerText = "Chyba načítania";
                 progressText.innerText = "Chyba: " + err.message;
                 return false;
             }
@@ -577,7 +576,7 @@ Do NOT write polite conversation. Output only the prompt in English.`;
                 extractKeywordsToPills(fullText);
 
             } catch (err) {
-                streamOutput.innerText = "Nastala chyba pri generovaní: " + err.message;
+                streamOutput.innerText = "Nastala chyba: " + err.message;
             } finally {
                 btnGen.disabled = false;
             }
