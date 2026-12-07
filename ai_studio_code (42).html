@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUNO AI BASS LAB // LOCAL IN-BROWSER LLM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #030407;
+            --surface: rgba(13, 17, 24, 0.82);
+            --surface-border: rgba(255, 255, 255, 0.1);
+            --acid: #d4ff00;
+            --acid-glow: rgba(212, 255, 0, 0.35);
+            --cyan: #00f0ff;
+            --cyan-glow: rgba(0, 240, 255, 0.3);
+            --purple: #a855f7;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Space Grotesk', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 16px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Ambientné dynamické pozadie */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(140px);
+            opacity: 0.22;
+            animation: floatOrb 12s infinite alternate ease-in-out;
+        }
+        .orb-1 { width: 550px; height: 550px; background: var(--acid); top: -150px; left: -100px; }
+        .orb-2 { width: 650px; height: 650px; background: var(--purple); bottom: -150px; right: -150px; animation-duration: 16s; }
+        .orb-3 { width: 450px; height: 450px; background: var(--cyan); top: 40%; left: 60%; animation-duration: 10s; }
+
+        @keyframes floatOrb {
+            0% { transform: scale(1) translate(0, 0); }
+            100% { transform: scale(1.15) translate(40px, -50px); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1050px;
+            position: relative;
+            z-index: 10;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .badge-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: var(--acid);
+            background: rgba(212, 255, 0, 0.08);
+            border: 1px solid var(--acid-glow);
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-weight: 700;
+        }
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+        }
+        .status-dot.loading { background: #eab308; box-shadow: 0 0 8px #eab308; }
+        .status-dot.ready { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(2.2rem, 5vw, 4rem);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -1.5px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #fff 40%, var(--acid) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        header p {
+            color: var(--text-muted);
+            margin-top: 10px;
+            font-size: 1.05rem;
+        }
+
+        .glass-card {
+            background: var(--surface);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--surface-border);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.7);
+            margin-bottom: 24px;
+        }
+
+        /* Výber modelu a sťahovanie */
+        .model-control-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            margin-bottom: 20px;
+        }
+        .model-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .model-info strong {
+            color: #fff;
+        }
+
+        /* Progress Bar */
+        .progress-box {
+            display: none;
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 14px;
+        }
+        .progress-box.active { display: block; }
+        .progress-label {
+            font-size: 0.8rem;
+            color: var(--cyan);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--cyan), var(--acid));
+            border-radius: 10px;
+            transition: width 0.2s ease;
+        }
+
+        /* Input sekcia */
+        .input-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .custom-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 18px 22px;
+            border-radius: 16px;
+            color: #fff;
+            font-size: 1.05rem;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .custom-input:focus {
+            border-color: var(--acid);
+            box-shadow: 0 0 20px var(--acid-glow);
+        }
+
+        .btn-generate {
+            background: var(--acid);
+            color: #000;
+            border: none;
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            padding: 0 34px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+        .btn-generate:hover:not(:disabled) {
+            transform: scale(1.03);
+            box-shadow: 0 0 35px var(--acid-glow);
+        }
+        .btn-generate:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+
+        /* Rýchle inšpirácie pre klik */
+        .quick-tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .quick-tag {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .quick-tag:hover {
+            color: var(--acid);
+            border-color: var(--acid);
+            background: rgba(212, 255, 0, 0.08);
+        }
+
+        /* Výsledkový panel */
+        .result-box {
+            background: rgba(8, 10, 15, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .result-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--acid);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .copy-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .copy-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+
+        .prompt-stream {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.02rem;
+            line-height: 1.6;
+            color: #fff;
+            word-break: break-word;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 18px;
+            border-radius: 12px;
+            border-left: 3px solid var(--acid);
+            min-height: 80px;
+            white-space: pre-wrap;
+        }
+
+        /* Bubliny slov */
+        .tags-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .tag-pill {
+            background: rgba(212, 255, 0, 0.06);
+            border: 1px solid rgba(212, 255, 0, 0.2);
+            color: #d8e596;
+            font-size: 0.8rem;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .tag-pill:hover {
+            background: var(--acid);
+            color: #000;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--acid);
+            color: #000;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 30px var(--acid-glow);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 9999;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .input-row { flex-direction: column; }
+            .btn-generate { padding: 18px; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="badge-bar">
+                <span class="badge">Open-Source Local WebGPU Engine</span>
+                <div class="badge-status">
+                    <span id="statusDot" class="status-dot"></span>
+                    <span id="statusText">AI Model: Neinicializovaný</span>
+                </div>
+            </div>
+            <h1>Suno Bass Architect</h1>
+            <p>Reálna neurónová sieť bežiaca priamo vo vašom prehliadači. Bez API, bez limitov, čisté sub-basy & acid.</p>
+        </header>
+
+        <div class="glass-card">
+            <div class="model-control-bar">
+                <div class="model-info">
+                    Model: <strong>Qwen2.5-0.5B-Instruct (Quantized WebLLM)</strong> | Úložisko: Lokálna GPU Cache
+                </div>
+                <button id="btnInit" class="copy-btn" onclick="initAI()" style="border-color: var(--cyan); color: var(--cyan);">
+                    ⚡ Spustiť / Prednahrať AI
+                </button>
+            </div>
+
+            <!-- Progress bar pre sťahovanie modelu -->
+            <div id="progressBox" class="progress-box">
+                <div class="progress-label">
+                    <span id="progressText">Inicializácia WebGPU...</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="progressBar" class="progress-bar-fill"></div>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <input type="text" id="userTopic" class="custom-input" placeholder="Zadaj krátky nápad (napr. nočná naháňačka v Tokiu, rozpadnutý reaktor, brutálny klub)...">
+                <button id="btnGen" class="btn-generate" onclick="runInference()">
+                    <span>Generovať</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </button>
+            </div>
+
+            <div class="quick-tags-row">
+                <span class="quick-tag" onclick="quickFill('Brutálny tearout drop s 30Hz subbasom')">+ Tearout Sub-Destroyer</span>
+                <span class="quick-tag" onclick="quickFill('Kyslý 303 underground rave acid techno')">+ Acid 303 Underground</span>
+                <span class="quick-tag" onclick="quickFill('Rýchly industrial schranz s tvrdým kickom')">+ Raw Industrial Schranz</span>
+                <span class="quick-tag" onclick="quickFill('Temný drift phonk, prebudený 808 subbass')">+ Aggressive Drift Phonk</span>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-header">
+                <span class="result-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                    Výstup z AI Modelu (Pre pole "Style of Music" a "Lyrics")
+                </span>
+                <button class="copy-btn" onclick="copyStream()">Kopírovať Celé</button>
+            </div>
+            <div id="streamOutput" class="prompt-stream">Kliknite na "Generovať" alebo zadajte nápad... AI model začne okamžite písať kľúčové slová.</div>
+            
+            <div class="tags-cloud" id="tagsCloud"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Skopírované!</div>
+
+    <!-- WebLLM Module cez oficiálny CDN -->
+    <script type="module">
+        import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+        let engine = null;
+        const selectedModel = "Qwen2.5-0.5B-Instruct-q4f16_1"; // Ultra-rýchly, ľahký (~350MB) a presný model
+
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const progressBox = document.getElementById('progressBox');
+        const progressText = document.getElementById('progressText');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressBar = document.getElementById('progressBar');
+        const streamOutput = document.getElementById('streamOutput');
+        const btnGen = document.getElementById('btnGen');
+        const tagsCloud = document.getElementById('tagsCloud');
+
+        // Špeciálny Sound Design System Prompt
+        const SYSTEM_PROMPT = `You are a legendary acoustic engineer and Suno AI prompt specialist. Your specialty is EXTREME low-frequency sub-bass (20-40Hz), TB-303 acid squelch, massive transient kick punch, tearout drops, and modern club sound design.
+When the user gives you a short concept, generate an aggressive, studio-grade prompt strictly formatted as follows:
+
+[STYLE OF MUSIC]: (One single line of comma-separated sound design and genre tags. Must include: specific sub-genre, exact BPM, acoustic descriptors like '30Hz pure physical sine pressure', 'distorted reese bass', 'overdriven analog 303 filter sweeps', 'transient shaper clipping master', 'hyper-compressed sidechain pump', 'cataclysmic drop impact').
+
+[SUNO STRUCTURE TAGS]: (List bracketed cues for Suno lyrics box, e.g., [Intro: Low Drone], [Buildup: Snare Riser], [DROP: EXTREME SUB PUNCH], [TB-303 Acid Solo], [Silence Before Drop]).
+
+Do NOT write polite conversation. Output only the prompt in English (Suno understands English music terms best).`;
+
+        // Inicializácia AI Motora
+        window.initAI = async function() {
+            if (engine) return true;
+
+            if (!navigator.gpu) {
+                alert("Váš prehliadač alebo zariadenie nepodporuje WebGPU. Použite najnovší Google Chrome, Microsoft Edge alebo Arc na počítači s grafickou kartou.");
+                return false;
+            }
+
+            try {
+                progressBox.classList.add('active');
+                statusDot.className = 'status-dot loading';
+                statusText.innerText = "Sťahujem AI model do GPU cache...";
+
+                const initProgressCallback = (report) => {
+                    progressText.innerText = report.text;
+                    const match = report.text.match(/(\d+)%/);
+                    if (match) {
+                        const pct = match[1] + '%';
+                        progressPercent.innerText = pct;
+                        progressBar.style.width = pct;
+                    }
+                };
+
+                engine = await webllm.CreateMLCEngine(selectedModel, {
+                    initProgressCallback: initProgressCallback
+                });
+
+                statusDot.className = 'status-dot ready';
+                statusText.innerText = "AI Model: Pripravený (V RAM GPU)";
+                progressBox.classList.remove('active');
+                document.getElementById('btnInit').style.display = 'none';
+                return true;
+            } catch (err) {
+                console.error(err);
+                statusDot.className = 'status-dot';
+                statusText.innerText = "Chyba inicializácie WebGPU";
+                progressText.innerText = "Chyba: " + err.message;
+                return false;
+            }
+        };
+
+        // Spustenie generovania
+        window.runInference = async function() {
+            const inputVal = document.getElementById('userTopic').value.trim() || "Extrémny subbas a acid drop";
+
+            btnGen.disabled = true;
+            streamOutput.innerText = "Inicializujem a premýšľam nad zvukovým inžinierstvom...";
+            tagsCloud.innerHTML = "";
+
+            if (!engine) {
+                const ok = await window.initAI();
+                if (!ok) {
+                    btnGen.disabled = false;
+                    return;
+                }
+            }
+
+            streamOutput.innerText = "";
+
+            try {
+                const messages = [
+                    { role: "system", content: SYSTEM_PROMPT },
+                    { role: "user", content: `Generate extreme bass and acid prompt for: ${inputVal}` }
+                ];
+
+                const chunks = await engine.chat.completions.create({
+                    messages,
+                    temperature: 0.7,
+                    max_tokens: 380,
+                    stream: true
+                });
+
+                let fullText = "";
+
+                for await (const chunk of chunks) {
+                    const delta = chunk.choices[0]?.delta?.content || "";
+                    fullText += delta;
+                    streamOutput.innerText = fullText;
+                }
+
+                // Vytvorenie klikateľných štítkov (tag pills)
+                extractKeywordsToPills(fullText);
+
+            } catch (err) {
+                streamOutput.innerText = "Nastala chyba pri generovaní: " + err.message;
+            } finally {
+                btnGen.disabled = false;
+            }
+        };
+
+        function extractKeywordsToPills(text) {
+            tagsCloud.innerHTML = "";
+            const lines = text.split("\n");
+            const styleLine = lines.find(l => l.includes("[STYLE OF MUSIC]:"));
+            if (styleLine) {
+                const rawTags = styleLine.replace("[STYLE OF MUSIC]:", "").split(",");
+                rawTags.forEach(t => {
+                    const cleanTag = t.trim();
+                    if (cleanTag.length > 2) {
+                        const span = document.createElement("span");
+                        span.className = "tag-pill";
+                        span.innerText = cleanTag;
+                        span.onclick = () => {
+                            navigator.clipboard.writeText(cleanTag);
+                            showToast(`Skopírované: "${cleanTag}"`);
+                        };
+                        tagsCloud.appendChild(span);
+                    }
+                });
+            }
+        }
+    </script>
+
+    <script>
+        function quickFill(text) {
+            document.getElementById('userTopic').value = text;
+            window.runInference();
+        }
+
+        function copyStream() {
+            const text = document.getElementById('streamOutput').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Všetko skopírované!");
+            });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+    </script>
+</body>
+</html>
