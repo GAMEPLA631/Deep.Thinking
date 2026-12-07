@@ -1,629 +1,1678 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SUNO AI BASS LAB // LOCAL IN-BROWSER LLM</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    
-    <style>
-        :root {
-            --bg: #030407;
-            --surface: rgba(13, 17, 24, 0.85);
-            --surface-border: rgba(255, 255, 255, 0.1);
-            --acid: #d4ff00;
-            --acid-glow: rgba(212, 255, 0, 0.35);
-            --cyan: #00f0ff;
-            --cyan-glow: rgba(0, 240, 255, 0.3);
-            --purple: #a855f7;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUSICAL UNIVERSE | Real Bass & EDM Suno AI Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05050a;
+      --surface: rgba(16, 16, 28, 0.68);
+      --surface-hover: rgba(28, 26, 48, 0.88);
+      --border: rgba(255, 255, 255, 0.09);
+      --neon-1: #9d4edd;
+      --neon-2: #00f5d4;
+      --neon-3: #ff006e;
+      --neon-4: #3a86ff;
+      --text: #f4f4fb;
+      --muted: #9898b8;
+    }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body {
-            background-color: var(--bg);
-            color: var(--text-main);
-            font-family: 'Space Grotesk', sans-serif;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 30px 16px;
-            position: relative;
-            overflow-x: hidden;
-        }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
 
-        .ambient-bg {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            overflow: hidden;
-        }
-        .orb {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(140px);
-            opacity: 0.22;
-            animation: floatOrb 12s infinite alternate ease-in-out;
-        }
-        .orb-1 { width: 550px; height: 550px; background: var(--acid); top: -150px; left: -100px; }
-        .orb-2 { width: 650px; height: 650px; background: var(--purple); bottom: -150px; right: -150px; animation-duration: 16s; }
-        .orb-3 { width: 450px; height: 450px; background: var(--cyan); top: 40%; left: 60%; animation-duration: 10s; }
+    .abstract-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #140c2e 0%, #05050a 72%);
+    }
 
-        @keyframes floatOrb {
-            0% { transform: scale(1) translate(0, 0); }
-            100% { transform: scale(1.15) translate(40px, -50px); }
-        }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.42;
+      animation: floatOrb 20s infinite alternate ease-in-out;
+    }
+    .orb-1 { width: 520px; height: 520px; background: var(--neon-1); top: -120px; left: -100px; }
+    .orb-2 { width: 450px; height: 450px; background: var(--neon-3); bottom: 10%; right: -120px; animation-delay: -6s; }
+    .orb-3 { width: 380px; height: 380px; background: var(--neon-2); top: 45%; left: 35%; opacity: 0.22; animation-delay: -11s; }
 
-        .container {
-            width: 100%;
-            max-width: 1050px;
-            position: relative;
-            z-index: 10;
-        }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      50% { transform: translate(65px, -45px) scale(1.15) rotate(120deg); }
+      100% { transform: translate(-45px, 55px) scale(0.95) rotate(240deg); }
+    }
 
-        header {
-            text-align: center;
-            margin-bottom: 28px;
-        }
-        .badge-bar {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 12px;
-            flex-wrap: wrap;
-        }
-        .badge {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 2.5px;
-            color: var(--acid);
-            background: rgba(212, 255, 0, 0.08);
-            border: 1px solid var(--acid-glow);
-            padding: 6px 14px;
-            border-radius: 100px;
-            font-weight: 700;
-        }
-        .badge-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.75rem;
-            padding: 5px 12px;
-            border-radius: 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: var(--text-muted);
-        }
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #ef4444;
-            box-shadow: 0 0 8px #ef4444;
-        }
-        .status-dot.loading { background: #eab308; box-shadow: 0 0 8px #eab308; }
-        .status-dot.ready { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+    #bass-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.35;
+    }
 
-        h1 {
-            font-family: 'Syne', sans-serif;
-            font-size: clamp(2.2rem, 5vw, 4rem);
-            font-weight: 800;
-            line-height: 1.05;
-            letter-spacing: -1.5px;
-            text-transform: uppercase;
-            background: linear-gradient(135deg, #fff 40%, var(--acid) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        header p {
-            color: var(--text-muted);
-            margin-top: 10px;
-            font-size: 1.05rem;
-        }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #07070e; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(var(--neon-1), var(--neon-2)); border-radius: 10px; }
 
-        .glass-card {
-            background: var(--surface);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            border: 1px solid var(--surface-border);
-            border-radius: 24px;
-            padding: 30px;
-            box-shadow: 0 30px 60px rgba(0,0,0,0.7);
-            margin-bottom: 24px;
-        }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+      background: rgba(5, 5, 10, 0.76);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
 
-        .model-control-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 14px;
-            padding-bottom: 18px;
-            border-bottom: 1px solid rgba(255,255,255,0.06);
-            margin-bottom: 20px;
-        }
-        .model-select {
-            background: rgba(0,0,0,0.6);
-            border: 1px solid rgba(255,255,255,0.2);
-            color: #fff;
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-family: inherit;
-            font-size: 0.85rem;
-            outline: none;
-            cursor: pointer;
-        }
-        .model-select option {
-            background: #0d1117;
-            color: #fff;
-        }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #fff, var(--neon-2), var(--neon-1));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
 
-        .progress-box {
-            display: none;
-            margin-bottom: 20px;
-            background: rgba(0,0,0,0.5);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 12px;
-            padding: 14px;
-        }
-        .progress-box.active { display: block; }
-        .progress-label {
-            font-size: 0.8rem;
-            color: var(--cyan);
-            margin-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            font-family: 'JetBrains Mono', monospace;
-        }
-        .progress-bar-bg {
-            width: 100%;
-            height: 8px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 10px;
-            overflow: hidden;
-        }
-        .progress-bar-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, var(--cyan), var(--acid));
-            border-radius: 10px;
-            transition: width 0.25s ease;
-        }
+    .bass-pulse {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--neon-2);
+      box-shadow: 0 0 18px var(--neon-2);
+      animation: subPulse 0.65s infinite alternate;
+    }
 
-        .input-row {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 14px;
-        }
-        .custom-input {
-            flex: 1;
-            background: rgba(0, 0, 0, 0.45);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 18px 22px;
-            border-radius: 16px;
-            color: #fff;
-            font-size: 1.05rem;
-            font-family: inherit;
-            outline: none;
-            transition: all 0.2s;
-        }
-        .custom-input:focus {
-            border-color: var(--acid);
-            box-shadow: 0 0 20px var(--acid-glow);
-        }
+    @keyframes subPulse {
+      from { transform: scale(0.85); box-shadow: 0 0 10px var(--neon-2); }
+      to { transform: scale(1.35); box-shadow: 0 0 28px var(--neon-3); background: var(--neon-3); }
+    }
 
-        .btn-generate {
-            background: var(--acid);
-            color: #000;
-            border: none;
-            font-family: 'Syne', sans-serif;
-            font-weight: 800;
-            font-size: 1.1rem;
-            text-transform: uppercase;
-            padding: 0 34px;
-            border-radius: 16px;
-            cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            white-space: nowrap;
-        }
-        .btn-generate:hover:not(:disabled) {
-            transform: scale(1.03);
-            box-shadow: 0 0 35px var(--acid-glow);
-        }
-        .btn-generate:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            filter: grayscale(1);
-        }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
 
-        .quick-tags-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .quick-tag {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            color: var(--text-muted);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 0.78rem;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .quick-tag:hover {
-            color: var(--acid);
-            border-color: var(--acid);
-            background: rgba(212, 255, 0, 0.08);
-        }
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      backdrop-filter: blur(12px);
+    }
 
-        .result-box {
-            background: rgba(8, 10, 15, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            padding: 24px;
-            margin-bottom: 20px;
-            position: relative;
-        }
-        .result-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        .result-title {
-            font-size: 0.85rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: var(--acid);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .copy-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #fff;
-            padding: 7px 16px;
-            border-radius: 8px;
-            font-size: 0.8rem;
-            font-family: inherit;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .copy-btn:hover {
-            background: #fff;
-            color: #000;
-        }
+    .pill.premium-active {
+      border-color: var(--neon-2);
+      background: rgba(0, 245, 212, 0.1);
+      color: var(--neon-2);
+      box-shadow: 0 0 20px rgba(0, 245, 212, 0.15);
+    }
 
-        .prompt-stream {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 1.02rem;
-            line-height: 1.6;
-            color: #fff;
-            word-break: break-word;
-            background: rgba(0, 0, 0, 0.35);
-            padding: 18px;
-            border-radius: 12px;
-            border-left: 3px solid var(--acid);
-            min-height: 80px;
-            white-space: pre-wrap;
-        }
+    .btn {
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 10px 18px;
+      transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
 
-        .tags-cloud {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 14px;
-        }
-        .tag-pill {
-            background: rgba(212, 255, 0, 0.06);
-            border: 1px solid rgba(212, 255, 0, 0.2);
-            color: #d8e596;
-            font-size: 0.8rem;
-            padding: 5px 12px;
-            border-radius: 8px;
-            font-family: 'JetBrains Mono', monospace;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .tag-pill:hover {
-            background: var(--acid);
-            color: #000;
-        }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--neon-1), var(--neon-3));
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(255, 0, 110, 0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 10px 30px rgba(157, 78, 221, 0.5); }
 
-        .toast {
-            position: fixed;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%) translateY(100px);
-            background: var(--acid);
-            color: #000;
-            padding: 12px 28px;
-            border-radius: 50px;
-            font-weight: 700;
-            font-size: 0.9rem;
-            box-shadow: 0 10px 30px var(--acid-glow);
-            opacity: 0;
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            z-index: 9999;
-        }
-        .toast.show {
-            transform: translateX(-50%) translateY(0);
-            opacity: 1;
-        }
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      border: 1px solid var(--border);
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--neon-2); }
 
-        @media (max-width: 768px) {
-            .input-row { flex-direction: column; }
-            .btn-generate { padding: 18px; justify-content: center; }
-        }
-    </style>
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 30px 24px 100px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 38px 20px 46px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 99px;
+      background: rgba(157, 78, 221, 0.15);
+      border: 1px solid rgba(157, 78, 221, 0.4);
+      color: #d8b4fe;
+      font-size: 0.8rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.4rem, 5.5vw, 4.5rem);
+      line-height: 1.05;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, #ffffff 20%, var(--neon-2) 60%, var(--neon-3) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      max-width: 740px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.06rem;
+      line-height: 1.6;
+    }
+
+    .glass-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      backdrop-filter: blur(22px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      margin-bottom: 36px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      padding: 1px;
+      background: linear-gradient(120deg, rgba(0, 245, 212, 0.3), transparent 40%, rgba(255, 0, 110, 0.3));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .section-header h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mixer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    select, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: rgba(8, 8, 16, 0.85);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+    select:focus, input:focus { border-color: var(--neon-2); }
+
+    .ai-output-box {
+      background: rgba(4, 4, 10, 0.85);
+      border: 1px dashed rgba(0, 245, 212, 0.4);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .ai-result-text {
+      font-family: monospace;
+      font-size: 0.98rem;
+      color: var(--neon-2);
+      line-height: 1.5;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .category-boxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .cat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.25s;
+      text-align: left;
+    }
+
+    .cat-box:hover, .cat-box.active {
+      background: var(--surface-hover);
+      border-color: var(--neon-2);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0, 245, 212, 0.15);
+    }
+
+    .cat-box .cat-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; color: #fff; }
+    .cat-box .cat-count { font-size: 0.78rem; color: var(--neon-2); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      align-items: center;
+    }
+
+    .search-wrap { flex: 1; min-width: 250px; position: relative; }
+    .search-wrap input { padding-left: 40px; }
+    .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.6; }
+
+    .styles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .style-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    .style-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--neon-1);
+      background: var(--surface-hover);
+      box-shadow: 0 12px 30px rgba(157, 78, 221, 0.2);
+    }
+
+    .style-card.locked {
+      opacity: 0.75;
+      border-color: rgba(255, 0, 110, 0.25);
+    }
+    .style-card.locked:hover { border-color: var(--neon-3); }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card-cat {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(58, 134, 255, 0.16);
+      color: #8ecae6;
+    }
+
+    .lock-badge {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(255, 0, 110, 0.18);
+      color: #ff70a6;
+      border: 1px solid rgba(255, 0, 110, 0.35);
+    }
+
+    .free-badge {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(0, 245, 212, 0.12);
+      color: var(--neon-2);
+    }
+
+    .card-title { font-weight: 700; font-size: 1.02rem; color: #fff; }
+
+    .card-tags {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 10px;
+      border-radius: 10px;
+      font-family: monospace;
+    }
+
+    .card-tags.blurred { filter: blur(4px); user-select: none; }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .bass-meter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--neon-2);
+      font-weight: 600;
+    }
+
+    .pricing-section { margin-top: 60px; }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: 0.3s;
+    }
+
+    .price-card.featured {
+      border-color: var(--neon-2);
+      background: linear-gradient(180deg, rgba(0, 245, 212, 0.08) 0%, var(--surface) 100%);
+      box-shadow: 0 0 40px rgba(0, 245, 212, 0.12);
+    }
+
+    .price-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.3rem;
+      margin: 14px 0;
+      color: #fff;
+    }
+    .price-val span { font-size: 0.9rem; color: var(--muted); font-weight: 400; }
+
+    .price-features {
+      list-style: none;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: #d4d4ec;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 3, 8, 0.82);
+      backdrop-filter: blur(12px);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: #0e0e1a;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 24px;
+      max-width: 480px;
+      width: 100%;
+      padding: 28px;
+      position: relative;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.8);
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .card-preview {
+      background: linear-gradient(135deg, #1b1035, #09203f, #2b092c);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 20px;
+      margin: 16px 0;
+      font-family: monospace;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+
+    .chat-launcher {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 400;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-2), var(--neon-1));
+      border: none;
+      color: #05050a;
+      font-size: 1.6rem;
+      cursor: pointer;
+      box-shadow: 0 10px 35px rgba(0, 245, 212, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s;
+    }
+    .chat-launcher:hover { transform: scale(1.1) rotate(8deg); }
+
+    .chat-widget {
+      position: fixed;
+      bottom: 100px;
+      right: 24px;
+      z-index: 400;
+      width: min(400px, calc(100vw - 32px));
+      height: 510px;
+      background: rgba(12, 12, 24, 0.95);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      border-radius: 22px;
+      backdrop-filter: blur(24px);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+    .chat-widget.open { display: flex; animation: popIn 0.25s ease; }
+
+    .chat-head {
+      padding: 16px 18px;
+      background: linear-gradient(90deg, rgba(157, 78, 221, 0.25), rgba(0, 245, 212, 0.15));
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--neon-1), var(--neon-4));
+      color: #fff;
+    }
+
+    .chat-copy-tag {
+      display: block;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: rgba(0, 245, 212, 0.12);
+      border: 1px solid var(--neon-2);
+      border-radius: 8px;
+      color: var(--neon-2);
+      font-family: monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+      word-break: break-word;
+    }
+
+    .chat-input-area {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: rgba(10, 14, 24, 0.95);
+      border: 1px solid var(--neon-2);
+      color: var(--neon-2);
+      padding: 12px 24px;
+      border-radius: 99px;
+      font-weight: 600;
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: 0 10px 30px rgba(0, 245, 212, 0.25);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 28px;
+    }
+  </style>
 </head>
 <body>
 
-    <div class="ambient-bg">
-        <div class="orb orb-1"></div>
-        <div class="orb orb-2"></div>
-        <div class="orb orb-3"></div>
+  <div class="abstract-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <canvas id="bass-canvas"></canvas>
+
+  <header>
+    <div class="logo">
+      <div class="bass-pulse"></div>
+      MUSICAL UNIVERSE
     </div>
 
-    <div class="container">
-        <header>
-            <div class="badge-bar">
-                <span class="badge">Open-Source Local WebGPU Engine</span>
-                <div class="badge-status">
-                    <span id="statusDot" class="status-dot"></span>
-                    <span id="statusText">AI Model: Pripravený na spustenie</span>
-                </div>
-            </div>
-            <h1>Suno Bass Architect</h1>
-            <p>Reálna neurónová sieť bežiaca priamo vo vašom prehliadači. Bez API, bez limitov, čisté sub-basy & acid.</p>
-        </header>
-
-        <div class="glass-card">
-            <div class="model-control-bar">
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <span style="font-size: 0.85rem; color: var(--text-muted);">Zvoľ Model:</span>
-                    <select id="modelSelector" class="model-select">
-                        <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC" selected>Qwen 2.5 (0.5B) - Rýchly (~350MB)</option>
-                        <option value="SmolLM2-360M-Instruct-q4f16_1-MLC">SmolLM2 (360M) - Ultra-ľahký (~200MB)</option>
-                        <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 (1B) - Pokročilejší (~800MB)</option>
-                    </select>
-                </div>
-                <button id="btnInit" class="copy-btn" onclick="initAI()" style="border-color: var(--cyan); color: var(--cyan);">
-                    ⚡ Spustiť / Prednahrať AI
-                </button>
-            </div>
-
-            <!-- Ukazovateľ priebehu sťahovania v reálnom čase -->
-            <div id="progressBox" class="progress-box">
-                <div class="progress-label">
-                    <span id="progressText">Pripravujem sťahovanie...</span>
-                    <span id="progressPercent">0%</span>
-                </div>
-                <div class="progress-bar-bg">
-                    <div id="progressBar" class="progress-bar-fill"></div>
-                </div>
-            </div>
-
-            <div class="input-row">
-                <input type="text" id="userTopic" class="custom-input" placeholder="Zadaj krátky nápad (napr. nočná naháňačka v Tokiu, rozpadnutý reaktor, brutálny klub)...">
-                <button id="btnGen" class="btn-generate" onclick="runInference()">
-                    <span>Generovať</span>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                </button>
-            </div>
-
-            <div class="quick-tags-row">
-                <span class="quick-tag" onclick="quickFill('Brutálny tearout drop s 30Hz subbasom')">+ Tearout Sub-Destroyer</span>
-                <span class="quick-tag" onclick="quickFill('Kyslý 303 underground rave acid techno')">+ Acid 303 Underground</span>
-                <span class="quick-tag" onclick="quickFill('Rýchly industrial schranz s tvrdým kickom')">+ Raw Industrial Schranz</span>
-                <span class="quick-tag" onclick="quickFill('Temný drift phonk, prebudený 808 subbass')">+ Aggressive Drift Phonk</span>
-            </div>
-        </div>
-
-        <div class="result-box">
-            <div class="result-header">
-                <span class="result-title">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-                    Výstup z AI Modelu (Pre pole "Style of Music" a "Lyrics")
-                </span>
-                <button class="copy-btn" onclick="copyStream()">Kopírovať Celé</button>
-            </div>
-            <div id="streamOutput" class="prompt-stream">Kliknite na "Generovať" alebo zadajte nápad... AI model začne okamžite písať kľúčové slová.</div>
-            
-            <div class="tags-cloud" id="tagsCloud"></div>
-        </div>
+    <div class="status-bar">
+      <div class="pill">💾 IndexedDB: <strong id="db-count">0</strong> štýlov</div>
+      <div class="pill">⚡ AI Kredity: <strong id="credits-val">10</strong>/10 <span id="midnight-timer" style="color:var(--muted); font-size:0.75rem;"></span></div>
+      <div class="pill" id="sub-pill">🔒 Free Verzia</div>
+      <button class="btn btn-glass" onclick="openAccountModal()">👤 Účet & Expirácia</button>
+      <button class="btn btn-primary" onclick="scrollToPricing()">💎 Odomknúť 587 Štýlov</button>
     </div>
+  </header>
 
-    <div id="toast" class="toast">Skopírované!</div>
+  <div class="container">
+    <section class="hero">
+      <span class="hero-badge">Suno AI • Acid Bass • EDM • Heavy Kick Library</span>
+      <h1>Reálna Knižnica<br>Silných Basov & Úderov</h1>
+      <p>
+        <strong>587 unikátnych, neopakujúcich sa žánrov</strong> od Acid 303, EDM Bass House a Big Room úderov až po Neurofunk, Hardstyle a Phonk. Všetko uložené v IndexedDB databáze s inteligentným AI mixérom.
+      </p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="document.getElementById('ai-mixer').scrollIntoView({behavior:'smooth'})">🎛️ Spustiť AI Bass Mixer</button>
+        <button class="btn btn-glass" onclick="document.getElementById('library-section').scrollIntoView({behavior:'smooth'})">📚 Prehľadávať 587 Štýlov</button>
+      </div>
+    </section>
 
-    <!-- WebLLM JavaScript Modul -->
-    <script type="module">
-        import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+    <!-- AI Bass Mixer -->
+    <section id="ai-mixer" class="glass-panel">
+      <div class="section-header">
+        <h2>🧬 AI Generátor & Mixér Basových Štýlov</h2>
+        <span style="font-size:0.85rem; color:var(--muted);">1 generovanie = 1 kredit (Free verzia: 10/deň, reset o polnoci)</span>
+      </div>
 
-        let engine = null;
-        let loadedModelId = null;
+      <div class="mixer-grid">
+        <div class="field">
+          <label>Primárny Žáner (10 Kategórií)</label>
+          <select id="mix-base">
+            <option value="Acid Bass & 303">Acid Bass & 303</option>
+            <option value="EDM & Bass House">EDM & Bass House</option>
+            <option value="Big Room & Electro">Big Room & Electro Bass</option>
+            <option value="Dubstep & Tearout">Dubstep & Tearout</option>
+            <option value="Phonk & Automotivo">Phonk & Automotivo</option>
+            <option value="Drum & Bass / Neuro">Drum & Bass / Neuro</option>
+            <option value="Hardstyle & Raw">Hardstyle & Raw Kick</option>
+            <option value="Trap & Drill 808">Trap & Drill 808</option>
+            <option value="Future & Melodic Bass">Future & Melodic Bass</option>
+            <option value="Techno, Garage & Breakbeat">Techno, Garage & Breakbeat</option>
+          </select>
+        </div>
 
-        const statusDot = document.getElementById('statusDot');
-        const statusText = document.getElementById('statusText');
-        const progressBox = document.getElementById('progressBox');
-        const progressText = document.getElementById('progressText');
-        const progressPercent = document.getElementById('progressPercent');
-        const progressBar = document.getElementById('progressBar');
-        const streamOutput = document.getElementById('streamOutput');
-        const btnGen = document.getElementById('btnGen');
-        const tagsCloud = document.getElementById('tagsCloud');
-        const modelSelector = document.getElementById('modelSelector');
+        <div class="field">
+          <label>Fúzia / Druhý Štýl (Miešanie)</label>
+          <select id="mix-fusion">
+            <option value="Acid Bass & 303">Acid 303 Squelch</option>
+            <option value="EDM & Bass House">EDM Slap & Bass House</option>
+            <option value="Big Room & Electro">Big Room Festival Kick</option>
+            <option value="Dubstep & Tearout">Heavy Dubstep Growl</option>
+            <option value="Phonk & Automotivo">Brazilian Automotivo</option>
+            <option value="Hardstyle & Raw">Hardstyle Zaagkick</option>
+            <option value="Drum & Bass / Neuro">Neurofunk Reese Bass</option>
+            <option value="Trap & Drill 808">UK Drill Sliding 808</option>
+          </select>
+        </div>
 
-        const SYSTEM_PROMPT = `You are a legendary acoustic sound-design engineer and Suno AI prompt specialist. Your specialty is EXTREME low-frequency sub-bass (20-40Hz), TB-303 acid squelch, massive transient kick punch, tearout drops, and modern club sound design.
-When the user gives you a concept, generate an aggressive, studio-grade prompt strictly formatted as follows:
+        <div class="field">
+          <label>Sila Basov & Úderov (Punch)</label>
+          <select id="mix-boost">
+            <option value="chest-thumping sub punch, tight 909 kick transient, clean club headroom">Chest-Thumping Club Punch</option>
+            <option value="brickwall low-end slam, distorted 303 sub, heavy sidechain compression">Brickwall EDM & Acid Slam</option>
+            <option value="earth-shaking 28hz sub rumble, aggressive overdriven kick, car audio bass booster">Car-Trunk 28Hz Destroyer</option>
+            <option value="seismic festival drop, razor-sharp kick impact, maxed analog saturation">Seismic Festival Impact</option>
+          </select>
+        </div>
 
-[STYLE OF MUSIC]: (One single line of comma-separated sound design and genre tags. Must include: specific sub-genre, exact BPM, acoustic descriptors like '30Hz pure physical sine pressure', 'distorted reese bass', 'overdriven analog 303 filter sweeps', 'transient shaper clipping master', 'hyper-compressed sidechain pump', 'cataclysmic drop impact').
+        <div class="field">
+          <label>Tempo & Drop Dynamika</label>
+          <select id="mix-bpm">
+            <option value="126 BPM, driving four-on-the-floor groove">126 BPM (EDM / House)</option>
+            <option value="138 BPM, relentless acid rave tension">138 BPM (Acid / Techno)</option>
+            <option value="145 BPM, massive half-time drop impact">145 BPM (Dubstep / Trap)</option>
+            <option value="155 BPM, brutal hardkick & drift energy">155 BPM (Hard / Phonk)</option>
+            <option value="174 BPM, high-velocity rolling sub">174 BPM (DnB / Neuro)</option>
+          </select>
+        </div>
+      </div>
 
-[SUNO STRUCTURE TAGS]: (List bracketed cues for Suno lyrics box, e.g., [Intro: Low Drone], [Buildup: Snare Riser], [DROP: EXTREME SUB PUNCH], [TB-303 Acid Solo], [Silence Before Drop]).
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+        <button class="btn btn-primary" onclick="runAIMixer(false)">⚡ Namixovať Unikátny Suno Štýl (-1 Kredit)</button>
+        <button class="btn btn-glass" onclick="runAIMixer(true)">🎲 AI Náhodná Fúzia z Knižnice (-1 Kredit)</button>
+      </div>
 
-Do NOT write polite conversation. Output only the prompt in English.`;
+      <div class="ai-output-box">
+        <div class="ai-result-text" id="ai-mixer-output">
+          Vyber štýly vyššie alebo klikni na Náhodnú Fúziu – AI skombinuje reálne štýly z databázy a vytvorí originálny Suno prompt...
+        </div>
+        <button class="btn btn-glass" onclick="copyText(document.getElementById('ai-mixer-output').innerText)">📋 Kopírovať pre Suno</button>
+      </div>
+    </section>
 
-        function resolveModelId(desiredId) {
-            const list = webllm.prebuiltAppConfig.model_list.map(m => m.model_id);
-            if (list.includes(desiredId)) return desiredId;
-            const fallback = list.find(id => id.toLowerCase().includes("0.5b") || id.toLowerCase().includes("smollm2"));
-            return fallback || list[0];
+    <!-- Knižnica 587 Štýlov -->
+    <section id="library-section">
+      <div class="section-header">
+        <h2>🎛️ Knižnica Kľúčových Slov (<span id="total-styles-label">587</span> Unikátnych Basových Štýlov)</h2>
+        <span style="font-size:0.85rem; color:var(--neon-2);">Kliknutím na okienko okamžite skopíruješ tagy</span>
+      </div>
+
+      <div class="category-boxes" id="category-boxes"></div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Hľadaj žáner, kick alebo bass (napr. acid, edm, 303, big room, slap, kick, 808)..." oninput="filterAndRender()" />
+        </div>
+        <select id="access-filter" style="width:auto; min-width:180px;" onchange="filterAndRender()">
+          <option value="all">Všetky štýly (587)</option>
+          <option value="unlocked">Iba odomknuté</option>
+          <option value="locked">Iba Premium</option>
+        </select>
+      </div>
+
+      <div class="styles-grid" id="styles-grid"></div>
+      <div class="pagination" id="pagination"></div>
+    </section>
+
+    <!-- Lacné Tarify -->
+    <section id="pricing-section" class="pricing-section">
+      <div class="section-header" style="justify-content:center; text-align:center; flex-direction:column;">
+        <h2>💎 Lacné Balíky Musical Universe</h2>
+        <p style="color:var(--muted);">Odomkni všetkých 587 reálnych basových a EDM žánrov v IndexedDB a získaj neobmedzené AI miešanie.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div>
+            <span class="free-badge">ZADARMO</span>
+            <h3 style="margin-top:12px;">Free Bass Explorer</h3>
+            <div class="price-val">0 € <span>/ navždy</span></div>
+            <ul class="price-features">
+              <li>✅ 45 základných basových štýlov odomknutých</li>
+              <li>✅ <strong>10 AI kreditov denne</strong> (Mixér + Chat)</li>
+              <li>✅ Automatický reset kreditov o polnoci</li>
+              <li>❌ 542 extrémnych Premium žánrov uzamknutých</li>
+            </ul>
+          </div>
+          <button class="btn btn-glass" disabled>Aktuálny základ</button>
+        </div>
+
+        <div class="price-card featured">
+          <div>
+            <span class="free-badge" style="background:rgba(157,78,221,0.25); color:#e0aaff;">NAJPREDÁVANEJŠÍ</span>
+            <h3 style="margin-top:12px;">Sub-Bass Starter</h3>
+            <div class="price-val">1.99 € <span>/ 30 dní</span></div>
+            <ul class="price-features">
+              <li>🔥 Všetkých <strong>587 unikátnych štýlov</strong> odomknutých</li>
+              <li>⚡ <strong>Neobmedzené</strong> AI miešanie a AI Chat</li>
+              <li>💾 Uložené priamo v tvojej IndexedDB</li>
+              <li>⏳ Automatická kontrola expirácie</li>
+            </ul>
+          </div>
+          <button class="btn btn-primary" onclick="openCheckout('Sub-Bass Starter (30 dní)', 1.99, 30 * 24 * 60 * 60 * 1000)">Kúpiť za 1.99 €</button>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <span class="free-badge">PRO PRODUCENT</span>
+            <h3 style="margin-top:12px;">Universe Bass Pro</h3>
+            <div class="price-val">4.99 € <span>/ 90 dní</span></div>
+            <ul class="price-features">
+              <li>🔥 Všetkých <strong>587 basových štýlov</strong> odomknutých</li>
+              <li>⚡ Neobmedzený AI Bass & Kick Mixer</li>
+              <li>🎛️ Pokročilé frekvenčné fúzie (25Hz-60Hz)</li>
+              <li>💎 Najlepšia cena za mesiac (1.66 €)</li>
+            </ul>
+          </div>
+          <button class="btn btn-glass" onclick="openCheckout('Universe Bass Pro (90 dní)', 4.99, 90 * 24 * 60 * 60 * 1000)">Kúpiť za 4.99 €</button>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <span class="lock-badge" style="background:rgba(58,134,255,0.2); color:#90e0ef; border-color:#3a86ff;">TEST EXPIRÁCIE</span>
+            <h3 style="margin-top:12px;">Micro Demo Pass</h3>
+            <div class="price-val">0.49 € <span>/ 15 sekúnd</span></div>
+            <ul class="price-features">
+              <li>⚡ Odomkne všetko na <strong>15 sekúnd</strong></li>
+              <li>🧪 Ideálne na otestovanie platobnej brány</li>
+              <li>🔒 Po 15s systém automaticky vymaže Premium z IndexedDB a zamkne štýly</li>
+            </ul>
+          </div>
+          <button class="btn btn-glass" onclick="openCheckout('Micro Demo Pass (15 sekúnd)', 0.49, 15 * 1000)">Vyskúšať za 0.49 €</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Platobná brána Modal -->
+  <div class="modal-overlay" id="checkout-modal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('checkout-modal')">✕</button>
+      <h2 style="font-family:'Syne',sans-serif;">💳 Platobná Brána</h2>
+      <p style="color:var(--muted); font-size:0.85rem; margin-top:4px;">
+        Balík: <strong id="pay-plan-name" style="color:#fff;"></strong> — <strong id="pay-plan-price" style="color:var(--neon-2);"></strong>
+      </p>
+
+      <div class="card-preview">
+        <div style="display:flex; justify-content:space-between; opacity:0.8; font-size:0.8rem;">
+          <span>MUSICAL PAY</span>
+          <span id="card-brand">VISA / MC</span>
+        </div>
+        <div id="preview-num" style="font-size:1.25rem; letter-spacing:2px; margin:18px 0;">•••• •••• •••• ••••</div>
+        <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+          <span id="preview-name">MENO DRŽITEĽA</span>
+          <span id="preview-exp">MM/RR</span>
+        </div>
+      </div>
+
+      <form onsubmit="processPayment(event)">
+        <div class="field" style="margin-bottom:10px;">
+          <label>Meno na karte</label>
+          <input type="text" id="card-holder" placeholder="Ján Novák" required oninput="document.getElementById('preview-name').innerText = this.value.toUpperCase() || 'MENO DRŽITEĽA'" />
+        </div>
+        <div class="field">
+          <label>Číslo platobnej karty</label>
+          <input type="text" id="card-number" maxlength="19" placeholder="4242 4242 4242 4242" required oninput="formatCardNum(this)" />
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label>Platnosť (MM/RR)</label>
+            <input type="text" id="card-exp" maxlength="5" placeholder="12/28" required oninput="formatExp(this)" />
+          </div>
+          <div class="field">
+            <label>CVC / CVV</label>
+            <input type="password" id="card-cvc" maxlength="4" placeholder="123" required />
+          </div>
+        </div>
+        <p style="font-size:0.72rem; color:var(--muted); margin:12px 0;">
+          ℹ️ Demo brána pre lokálne testovanie predplatného v IndexedDB. Nezadávajte reálne údaje svojej karty.
+        </p>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:14px;">Zaplatiť a Aktivovať Premium</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Účet & Kontrola Expirácie Modal -->
+  <div class="modal-overlay" id="account-modal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('account-modal')">✕</button>
+      <h2 style="font-family:'Syne',sans-serif;">👤 Stav Konta (IndexedDB)</h2>
+      <div id="account-details" style="margin:18px 0; line-height:1.7; font-size:0.95rem;"></div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-glass" onclick="simulateFastExpiry()">⏱️ Nastaviť vypršanie Premium o 5 sekúnd (Test)</button>
+        <button class="btn btn-glass" style="border-color:var(--neon-3); color:#ff70a6;" onclick="forceExpireNow()">🗑️ Okamžite zrušiť Premium & zamknúť štýly</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Chat Widget (Dole v rohu) -->
+  <button class="chat-launcher" onclick="toggleChat()" title="AI Bass Asistent">🤖</button>
+  <div class="chat-widget" id="chat-widget">
+    <div class="chat-head">
+      <div>
+        <strong style="color:var(--neon-2);">Universe Bass Mixer AI</strong>
+        <div style="font-size:0.72rem; color:var(--muted);">1 správa = 1 kredit • Vždy nový unikátny mix</div>
+      </div>
+      <button onclick="toggleChat()" style="background:none; border:none; color:#fff; cursor:pointer; font-size:1.1rem;">✕</button>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg bot">
+        Čau! Som <strong>Universe Bass AI</strong>. Napíš mi hocijaké štýly alebo náladu (napr. <em>"zmiešaj acid bass a edm"</em>, <em>"tvrdé údery do klubu"</em>, <em>"niečo šialené s phonkom a dubstepom"</em>) – zakaždým namixujem úplne novú, neopakujúcu sa kombináciu! 🔊
+      </div>
+    </div>
+    <form class="chat-input-area" onsubmit="sendChatMessage(event)">
+      <input type="text" id="chat-input" placeholder="Napíš štýly na namixovanie..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary" style="padding:10px 14px;">➤</button>
+    </form>
+  </div>
+
+  <div class="toast" id="toast">Skopírované do schránky!</div>
+
+  <script>
+    /* ==========================================
+       1. ABSTRAKTNÉ BASOVÉ POZADIE (CANVAS)
+    ========================================== */
+    const canvas = document.getElementById('bass-canvas');
+    const ctx = canvas.getContext('2d');
+    let cw, ch, phase = 0;
+    function resizeCanvas() { cw = canvas.width = window.innerWidth; ch = canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawWaves() {
+      ctx.clearRect(0, 0, cw, ch);
+      const colors = ['rgba(0, 245, 212, 0.25)', 'rgba(157, 78, 221, 0.25)', 'rgba(255, 0, 110, 0.18)'];
+      colors.forEach((col, idx) => {
+        ctx.beginPath();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        for (let x = 0; x <= cw; x += 18) {
+          const y = ch * 0.55 + Math.sin(x * 0.004 + phase + idx * 1.4) * (45 + idx * 20) * Math.cos(phase * 0.4);
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
+        ctx.stroke();
+      });
+      phase += 0.025;
+      requestAnimationFrame(drawWaves);
+    }
+    drawWaves();
 
-        window.initAI = async function() {
-            const targetModel = resolveModelId(modelSelector.value);
+    /* ==========================================
+       2. REÁLNA KNIŽNICA 587 NEOPAKUJÚCICH SA ŠTÝLOV
+    ========================================== */
+    const KICK_PUNCHES = [
+      'chest-thumping 909 kick punch', 'razor-sharp transient kick impact', 'brickwall sub-kick slam',
+      'deep analog sub thud', 'overdriven club kick hit', 'booming 808 chest impact',
+      'tight sidechained kick transient', 'distorted industrial kick thump', 'clipped hard-hitting drum punch',
+      'sub-heavy kick & bass lock', 'earthquake low-end kick drop', 'snappy studio kick smack'
+    ];
 
-            if (engine && loadedModelId === targetModel) return true;
+    const BASS_TEXTURES = [
+      'squelchy TB-303 resonance', 'thick analog saw bassline', 'warm sub-harmonic rumble',
+      'saturated Reese bass growl', 'bouncy FM slap bass', 'metallic wobble modulation',
+      'distorted cowbell sub-layer', 'gargling acid filter sweep', 'clean mono sine sub',
+      'bitcrushed mid-bass grit', 'wide stereo supersaw low-end', 'tube-warmed Moog bass'
+    ];
 
-            if (!navigator.gpu) {
-                alert("Váš prehliadač nepodporuje WebGPU. Použite najnovší Google Chrome alebo MS Edge na počítači s grafickou kartou.");
-                return false;
-            }
+    const MIX_FINISHES = [
+      'stadium PA master', 'club sound-system ready', 'heavy sidechain ducking',
+      'analog tape saturation', 'sub-zero mastering', 'high-headroom drop',
+      'car subwoofer tuned', 'festival mainstage mix', 'dark underground acoustics', 'crisp transient shaping'
+    ];
 
-            try {
-                progressBox.classList.add('active');
-                statusDot.className = 'status-dot loading';
-                statusText.innerText = "Pripravujem model...";
+    const SCENE_TAGS = [
+      'Berlin', 'Amsterdam', 'Rotterdam', 'Bristol', 'London', 'Detroit', 'Tokyo', 'Miami',
+      'Chicago', 'Stockholm', 'Sao Paulo', 'Seoul', 'Ibiza', 'Prague', 'Warsaw', 'Atlanta',
+      'Toronto', 'Manchester', 'Glasgow', 'Osaka', 'Paris', 'Frankfurt', 'Antwerp', 'Denver',
+      'Los Angeles', 'Melbourne', 'Vienna', 'Zurich', 'Kyoto', 'Oslo'
+    ];
 
-                // Plynulý ukazovateľ od 0% po 100%
-                const initProgressCallback = (report) => {
-                    let pctValue = Math.round((report.progress || 0) * 100);
-                    if (pctValue > 100) pctValue = 100;
+    const CATEGORY_BLUEPRINTS = [
+      {
+        id: 'Acid Bass & 303', icon: '🧪', count: 60, bpms: ['128 BPM', '134 BPM', '138 BPM', '142 BPM', '146 BPM'],
+        roots: [
+          'TB-303 Acid House', 'Acidcore Rave', 'Acid Techno Squelch', 'Acid Electro Bass', 'Acid Breaks',
+          'Acid Trance 303', 'Acid Dubstep', 'Acid Bassline UK', 'Acid Phonk Hybrid', 'Acid Gabber',
+          'Resonant 303 Warehouse', 'Analog Acid Filter', 'Overdriven Acid Bass', 'Hypnotic 303 Loop', 'Squishy Acid Drop',
+          'Dark Acid Rave', 'Modular Acid 303', 'Psy-Acid Rolling Bass', 'Raw 303 Distortion', 'Acid Slap House'
+        ]
+      },
+      {
+        id: 'EDM & Bass House', icon: '🎧', count: 60, bpms: ['124 BPM', '126 BPM', '128 BPM', '130 BPM'],
+        roots: [
+          'Bass House', 'Slap House', 'Brazilian Bass', 'G-House', 'Future House Bounce',
+          'Tech House Sub-Groove', 'Deep House Sub-Bass', 'Jackin House Bass', 'UK Bassline', 'Fidget House',
+          'Dirty Dutch House', 'Night Bass', 'Mainstage Bass House', 'Confession Style G-House', 'Melodic Tech Bass',
+          'Car Music Slap EDM', 'Vocal Bass House', 'Tribal Bass House', 'Afro Bass EDM', 'Minimal Bounce EDM'
+        ]
+      },
+      {
+        id: 'Big Room & Electro', icon: '🏟️', count: 58, bpms: ['128 BPM', '130 BPM', '132 BPM', '136 BPM'],
+        roots: [
+          'Big Room Kick Drop', 'Electro House Dirty', 'Complextro Bass', 'Big Room Techno', 'Melbourne Bounce',
+          'Festival Progressive Sub', 'Jungle Terror Bass', 'Hard Electro Crunch', 'Stadium Rave Anthems', 'EDM Trap-House Switch',
+          'Spinnin Style Big Room', 'Rave Horn Electro', 'Laser Saw Big Room', 'Heavy Offbeat Bounce', 'Eurodance Bassline',
+          'Hands-Up Hard Bass', 'Russian Hardbass Donk', 'Balkan Hardbass Kick', 'Moombahton Heavy Bass', 'Electropop Sub Punch'
+        ]
+      },
+      {
+        id: 'Dubstep & Tearout', icon: '⚡', count: 60, bpms: ['140 BPM', '145 BPM', '150 BPM'],
+        roots: [
+          'Deep Dubstep', 'Brostep Filthy Drop', 'Tearout Dubstep', 'Square4 Riddim', 'Briddim',
+          'Deathstep', 'Minatory Sub-Chaos', 'Space Bass', 'Leftfield Dubstep', 'Dungeon Sound Dub',
+          'Trench Riddim', 'Mech-Bass Dubstep', 'Vocal Chop Dubstep', 'Hybrid Dubstep', 'Rumble Sub Dub',
+          'Laser Cannon Dubstep', 'Metallic Clang Riddim', 'Heavy Half-Time Bass', 'Cybernetic Dubstep', 'Alien FM Dubstep'
+        ]
+      },
+      {
+        id: 'Phonk & Automotivo', icon: '🏎️', count: 59, bpms: ['130 BPM', '142 BPM', '155 BPM', '165 BPM'],
+        roots: [
+          'Drift Phonk', 'Brazilian Phonk', 'Automotivo Funk', 'Memphis Phonk 808', 'Aggressive Phonk',
+          'Chill Phonk Sub', 'House Phonk', 'Rave Phonk', 'Cowbell Phonk', 'Hyper-Phonk',
+          'Mandelao Bass Funk', 'MTG Automotivo', 'Dark Shadow Phonk', 'Slowed & Reverb Phonk', 'Night Ride Phonk',
+          'Street Racer 808', 'Wave Phonk', 'Krushfunk', 'Mega Funk Sub', 'Sigma Bass Phonk'
+        ]
+      },
+      {
+        id: 'Drum & Bass / Neuro', icon: '🧬', count: 60, bpms: ['170 BPM', '174 BPM', '176 BPM', '180 BPM'],
+        roots: [
+          'Neurofunk', 'Jump-Up DnB', 'Liquid DnB Sub', 'Darkstep', 'Techstep',
+          'Dancefloor DnB', 'Minimal Rollers', 'Jungle 808 Amen', 'Crossbreed Hard DnB', 'Foghorn DnB',
+          'Clownstep Wobble', 'Halftime DnB', 'Sambass Brazilian DnB', 'Skullstep Hard', 'Deep Rollers',
+          'Ragga Jungle Sub', 'Breakcore Bass', 'Drumstep Half-Time', 'Cyber Neurofunk', 'Modular Reese DnB'
+        ]
+      },
+      {
+        id: 'Hardstyle & Raw', icon: '🔥', count: 58, bpms: ['150 BPM', '155 BPM', '160 BPM', '180 BPM', '200 BPM'],
+        roots: [
+          'Rawstyle Zaagkick', 'Euphoric Hardstyle', 'Reverse Bass Hardstyle', 'Uptempo Hardcore', 'Frenchcore',
+          'Terrorcore Sub', 'Industrial Hardcore', 'Gabber Millenium', 'Early Hardstyle', 'Piep Kick Raw',
+          'Psystyle', 'Hard Trance Reverse', 'Schranz Hard Techno', 'Speedcore Bass', 'Gated Kick Raw',
+          'Xtra Rawstyle', 'Hardtek Tribecore', 'Tekno Acid Kick', 'Raggatek Bass', 'Crossbreed Hardkick'
+        ]
+      },
+      {
+        id: 'Trap & Drill 808', icon: '💣', count: 58, bpms: ['135 BPM', '140 BPM', '145 BPM', '152 BPM'],
+        roots: [
+          'Festival Trap', 'Hybrid Trap', 'UK Drill Sliding 808', 'NY Drill Heavy 808', 'Trap Metal',
+          'Dark Atlanta Trap', 'Hard Trap Brass', 'Heaven Trap', 'Moombah Trap', 'Phonk Trap',
+          'Rage Beat Synth-808', 'Pluggnb Sub-808', 'Jersey Club Bed-Squeak', 'Baltimore Club Bass', 'Miami Bass 808',
+          'Crunk Heavy Sub', 'Latin Trap 808', 'Arabic Drill 808', 'Orchestral Trap Drop', 'Scarlxrd Style Distortion'
+        ]
+      },
+      {
+        id: 'Future & Melodic Bass', icon: '🌌', count: 57, bpms: ['110 BPM', '128 BPM', '140 BPM', '150 BPM'],
+        roots: [
+          'Future Bass Supersaw', 'Color Bass Harmonic', 'Melodic Dubstep', 'Kawaii Future Bass', 'Wavepool Lush 808',
+          'Hardwave', 'Midtempo Bass', 'Dark Synthwave Sub', 'Darksynth', 'Cyberpunk Bass',
+          'Hyperpop Blown-Out 808', 'Glitch Hop Bass', 'Neurohop', 'Chillstep Deep Sub', 'Future Trap',
+          'Electropop Sub-Drop', 'Witch House Sub', 'EBM Dark Bass', 'Ambient Sub-Drone', 'Cinematic Trailer Bass'
+        ]
+      },
+      {
+        id: 'Techno & Breakbeat', icon: '🎛️', count: 57, bpms: ['128 BPM', '134 BPM', '138 BPM', '144 BPM'],
+        roots: [
+          'Industrial Warehouse Techno', 'Peak-Time Driving Techno', 'Hardgroove Techno', 'Hypnotic Deep Techno', 'Dub Techno Sub',
+          'UK Garage 2-Step Bass', 'Speed Garage Warp', 'Grime 140 Bass', 'Breakbeat Bassline', 'Nu-Skool Breaks',
+          'Big Beat Chemical Bass', 'Detroit Electro Bass', 'Footwork 160 Juke', 'Ghetto Tech Bass', 'Bassline House',
+          'Rave Breakbeat', 'Minimal Techno Rumble', 'Psytrance Rolling Sub', 'Full-On Psy Bass', 'Darkpsy Sub-Pulse'
+        ]
+      }
+    ];
 
-                    progressPercent.innerText = pctValue + '%';
-                    progressBar.style.width = pctValue + '%';
+    function buildUnique587Styles() {
+      const list = [];
+      const usedTitles = new Set();
+      let globalId = 1;
 
-                    if (report.text.includes("Start to fetch params") || report.text.includes("Fetching")) {
-                        progressText.innerText = `Sťahujem váhy modelu do prehliadača (${pctValue}% hotovo)...`;
-                    } else if (report.text.includes("Loading model to GPU")) {
-                        progressText.innerText = "Nahrávam model do grafickej karty (VRAM)...";
-                    } else {
-                        progressText.innerText = report.text;
-                    }
-                };
+      CATEGORY_BLUEPRINTS.forEach((cat, catIdx) => {
+        for (let i = 0; i < cat.count; i++) {
+          const root = cat.roots[i % cat.roots.length];
+          const cycle = Math.floor(i / cat.roots.length);
 
-                engine = await webllm.CreateMLCEngine(targetModel, {
-                    initProgressCallback: initProgressCallback
-                });
+          // Rozdielne pomenovania bez opakovania a bez Mk.2
+          let title = root;
+          if (cycle === 1) {
+            const scene = SCENE_TAGS[(i * 3 + catIdx * 5) % SCENE_TAGS.length];
+            title = `${scene} ${root}`;
+          } else if (cycle >= 2) {
+            const flavor = ['Sub-Zero', 'Overdrive', 'Heavy Impact', 'Dark Club', 'Mainstage', 'Analog', 'Rumble', 'Vortex', 'Ultra', 'Deep'][(i + catIdx) % 10];
+            title = `${flavor} ${root}`;
+          }
 
-                loadedModelId = targetModel;
-                statusDot.className = 'status-dot ready';
-                statusText.innerText = `AI Pripravená (${targetModel.split('-')[0]})`;
-                progressBox.classList.remove('active');
-                document.getElementById('btnInit').style.display = 'none';
-                return true;
-            } catch (err) {
-                console.error(err);
-                statusDot.className = 'status-dot';
-                statusText.innerText = "Chyba načítania";
-                progressText.innerText = "Chyba: " + err.message;
-                return false;
-            }
+          // Garancia 100% unikátneho názvu
+          let guard = 0;
+          while (usedTitles.has(title)) {
+            guard++;
+            const extraScene = SCENE_TAGS[(i + guard + catIdx) % SCENE_TAGS.length];
+            title = `${extraScene} ${root} (${28 + ((globalId + guard) % 20)}Hz)`;
+          }
+          usedTitles.add(title);
+
+          const kick = KICK_PUNCHES[(globalId * 5 + i) % KICK_PUNCHES.length];
+          const bassTex = BASS_TEXTURES[(globalId * 7 + catIdx) % BASS_TEXTURES.length];
+          const finish = MIX_FINISHES[(globalId * 3 + i) % MIX_FINISHES.length];
+          const bpm = cat.bpms[(i + catIdx) % cat.bpms.length];
+          const hz = 25 + ((globalId * 3 + i) % 24);
+          const bassLevel = 89 + ((globalId * 11 + i) % 11); // 89% - 99%
+
+          const tags = `${title.toLowerCase()}, ${cat.id.toLowerCase()}, ${kick}, ${bassTex}, ${hz}hz sub-bass booster, ${bpm.toLowerCase()}, ${finish}`;
+
+          list.push({
+            id: globalId,
+            category: cat.id,
+            name: title,
+            tags,
+            bassLevel,
+            hz,
+            bpm,
+            kick,
+            bassTex,
+            isFree: globalId <= 45
+          });
+          globalId++;
+        }
+      });
+
+      return list; // Presne 587 unikátnych záznamov
+    }
+
+    /* ==========================================
+       3. INDEXEDDB DATABÁZA (VERZIA 2 PRE OBNOVU KNIŽNICE)
+    ========================================== */
+    const DB_NAME = 'MusicalUniverseDB';
+    const DB_VER = 2; // Zvýšená verzia aby sa automaticky prepísali staré štýly novými
+    let db = null;
+    let allStyles = [];
+    let userState = {
+      id: 'current_user',
+      credits: 10,
+      lastResetDate: getTodayStr(),
+      isPremium: false,
+      planName: 'Free Verzia',
+      expiresAt: null
+    };
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VER);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (d.objectStoreNames.contains('styles')) d.deleteObjectStore('styles');
+          d.createObjectStore('styles', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('user')) d.createObjectStore('user', { keyPath: 'id' });
         };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
 
-        window.runInference = async function() {
-            const inputVal = document.getElementById('userTopic').value.trim() || "Extrémny subbas a acid drop";
+    function dbGetAllStyles() {
+      return new Promise((resolve) => {
+        const tx = db.transaction('styles', 'readonly');
+        const req = tx.objectStore('styles').getAll();
+        req.onsuccess = () => resolve(req.result);
+      });
+    }
 
-            btnGen.disabled = true;
-            streamOutput.innerText = "Generujem akustický profil a sub-basové parametre...";
-            tagsCloud.innerHTML = "";
+    function dbSaveAllStyles(styles) {
+      return new Promise((resolve) => {
+        const tx = db.transaction('styles', 'readwrite');
+        const store = tx.objectStore('styles');
+        styles.forEach(s => store.put(s));
+        tx.oncomplete = () => resolve();
+      });
+    }
 
-            if (!engine || loadedModelId !== resolveModelId(modelSelector.value)) {
-                const ok = await window.initAI();
-                if (!ok) {
-                    btnGen.disabled = false;
-                    return;
-                }
-            }
+    function dbGetUser() {
+      return new Promise((resolve) => {
+        const tx = db.transaction('user', 'readonly');
+        const req = tx.objectStore('user').get('current_user');
+        req.onsuccess = () => resolve(req.result);
+      });
+    }
 
-            streamOutput.innerText = "";
+    function dbSaveUser(u) {
+      return new Promise((resolve) => {
+        const tx = db.transaction('user', 'readwrite');
+        tx.objectStore('user').put(u);
+        tx.oncomplete = () => resolve();
+      });
+    }
 
-            try {
-                const messages = [
-                    { role: "system", content: SYSTEM_PROMPT },
-                    { role: "user", content: `Generate extreme bass and acid prompt for: ${inputVal}` }
-                ];
+    /* ==========================================
+       4. EXPIRÁCIA PREDPLATNÉHO & POLNOČNÝ RESET
+    ========================================== */
+    async function checkSystemTimers() {
+      const now = Date.now();
+      const today = getTodayStr();
+      let changed = false;
 
-                const chunks = await engine.chat.completions.create({
-                    messages,
-                    temperature: 0.7,
-                    max_tokens: 380,
-                    stream: true
-                });
+      if (userState.lastResetDate !== today) {
+        userState.credits = 10;
+        userState.lastResetDate = today;
+        changed = true;
+        showToast('🕛 Polnoc! Tvojich 10 denných AI kreditov bolo obnovených.');
+      }
 
-                let fullText = "";
+      if (userState.isPremium && userState.expiresAt && now >= userState.expiresAt) {
+        userState.isPremium = false;
+        userState.planName = 'Free Verzia';
+        userState.expiresAt = null;
+        changed = true;
+        showToast('🔒 Predplatné vypršalo! Premium odstránené z DB a štýly sú uzamknuté.');
+        filterAndRender();
+      }
 
-                for await (const chunk of chunks) {
-                    const delta = chunk.choices[0]?.delta?.content || "";
-                    fullText += delta;
-                    streamOutput.innerText = fullText;
-                }
+      if (changed) await dbSaveUser(userState);
+      updateHeaderUI();
+    }
 
-                extractKeywordsToPills(fullText);
+    function updateHeaderUI() {
+      const credEl = document.getElementById('credits-val');
+      if (userState.isPremium) {
+        credEl.innerText = '∞';
+        document.getElementById('midnight-timer').innerText = '(Neobmedzené)';
+      } else {
+        credEl.innerText = userState.credits;
+        const now = new Date();
+        const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+        const diff = Math.max(0, midnight - now);
+        const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+        const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+        const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+        document.getElementById('midnight-timer').innerText = `(Reset za ${h}:${m}:${s})`;
+      }
 
-            } catch (err) {
-                streamOutput.innerText = "Nastala chyba: " + err.message;
-            } finally {
-                btnGen.disabled = false;
-            }
-        };
+      const subPill = document.getElementById('sub-pill');
+      if (userState.isPremium) {
+        const remMs = Math.max(0, userState.expiresAt - Date.now());
+        subPill.className = 'pill premium-active';
+        subPill.innerHTML = `👑 ${userState.planName} • <strong>${formatRemaining(remMs)}</strong>`;
+      } else {
+        subPill.className = 'pill';
+        subPill.innerHTML = `🔒 Free Verzia (45/587)`;
+      }
 
-        function extractKeywordsToPills(text) {
-            tagsCloud.innerHTML = "";
-            const lines = text.split("\n");
-            const styleLine = lines.find(l => l.includes("[STYLE OF MUSIC]:"));
-            if (styleLine) {
-                const rawTags = styleLine.replace("[STYLE OF MUSIC]:", "").split(",");
-                rawTags.forEach(t => {
-                    const cleanTag = t.trim();
-                    if (cleanTag.length > 2) {
-                        const span = document.createElement("span");
-                        span.className = "tag-pill";
-                        span.innerText = cleanTag;
-                        span.onclick = () => {
-                            navigator.clipboard.writeText(cleanTag);
-                            showToast(`Skopírované: "${cleanTag}"`);
-                        };
-                        tagsCloud.appendChild(span);
-                    }
-                });
-            }
-        }
-    </script>
+      if (document.getElementById('account-modal').classList.contains('open')) renderAccountDetails();
+    }
 
-    <script>
-        function quickFill(text) {
-            document.getElementById('userTopic').value = text;
-            window.runInference();
-        }
+    function formatRemaining(ms) {
+      const sec = Math.floor(ms / 1000);
+      if (sec < 60) return `${sec}s`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min}m ${sec % 60}s`;
+      const hrs = Math.floor(min / 60);
+      if (hrs < 24) return `${hrs}h ${min % 60}m`;
+      return `${Math.floor(hrs / 24)}d ${hrs % 24}h`;
+    }
 
-        function copyStream() {
-            const text = document.getElementById('streamOutput').innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                showToast("Všetko skopírované!");
-            });
-        }
+    async function consumeCredit() {
+      if (userState.isPremium) return true;
+      if (userState.credits <= 0) {
+        showToast('⚠️ Minul si všetkých 10 kreditov! Obnovia sa o polnoci alebo si aktivuj Premium.');
+        scrollToPricing();
+        return false;
+      }
+      userState.credits -= 1;
+      await dbSaveUser(userState);
+      updateHeaderUI();
+      return true;
+    }
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            toast.innerText = msg;
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 2200);
-        }
-    </script>
+    /* ==========================================
+       5. ZOBRAZENIE KATEGÓRIÍ & ŠTÝLOV
+    ========================================== */
+    let activeCategory = 'ALL';
+    let currentPage = 1;
+    const PER_PAGE = 24;
+
+    function renderCategoryBoxes() {
+      const wrap = document.getElementById('category-boxes');
+      let html = `
+        <div class="cat-box ${activeCategory === 'ALL' ? 'active' : ''}" onclick="selectCategory('ALL')">
+          <div class="cat-title">🌌 Všetky Štýly</div>
+          <div class="cat-count">${allStyles.length} unikátnych tagov</div>
+        </div>
+      `;
+      CATEGORY_BLUEPRINTS.forEach(c => {
+        html += `
+          <div class="cat-box ${activeCategory === c.id ? 'active' : ''}" onclick="selectCategory('${c.id}')">
+            <div class="cat-title">${c.icon} ${c.id}</div>
+            <div class="cat-count">${c.count} žánrov</div>
+          </div>
+        `;
+      });
+      wrap.innerHTML = html;
+    }
+
+    function selectCategory(catId) {
+      activeCategory = catId;
+      currentPage = 1;
+      renderCategoryBoxes();
+      filterAndRender();
+    }
+
+    function filterAndRender() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const access = document.getElementById('access-filter').value;
+
+      const filtered = allStyles.filter(s => {
+        if (activeCategory !== 'ALL' && s.category !== activeCategory) return false;
+        const unlocked = s.isFree || userState.isPremium;
+        if (access === 'unlocked' && !unlocked) return false;
+        if (access === 'locked' && unlocked) return false;
+        if (q && !s.name.toLowerCase().includes(q) && !s.tags.toLowerCase().includes(q) && !s.category.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+      const grid = document.getElementById('styles-grid');
+      if (slice.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--muted);">Nenašli sa žiadne štýly pre toto vyhľadávanie.</div>`;
+      } else {
+        grid.innerHTML = slice.map(s => {
+          const unlocked = s.isFree || userState.isPremium;
+          return `
+            <div class="style-card ${unlocked ? '' : 'locked'}" onclick="handleCardClick(${s.id})">
+              <div>
+                <div class="card-top">
+                  <span class="card-cat">${s.category}</span>
+                  ${unlocked
+                    ? '<span class="free-badge">✓ ODOMKNUTÉ</span>'
+                    : '<span class="lock-badge">🔒 PREMIUM</span>'}
+                </div>
+                <div class="card-title" style="margin-top:10px;">${s.name}</div>
+              </div>
+              <div class="card-tags ${unlocked ? '' : 'blurred'}">
+                ${unlocked ? s.tags : 'acid bass 303, edm heavy kick impact, premium bass booster tags locked'}
+              </div>
+              <div class="card-footer">
+                <span class="bass-meter">🔊 ${s.bassLevel}% SUB • ${s.hz}Hz</span>
+                <span>${unlocked ? '📋 Klik = Kopírovať' : '🔓 Odomknúť'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('pagination').innerHTML = `
+        <button class="btn btn-glass" ${currentPage <= 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">◀ Predošlá</button>
+        <span style="font-size:0.9rem; color:var(--muted);">Strana <strong>${currentPage}</strong> z ${totalPages} (${filtered.length} štýlov)</span>
+        <button class="btn btn-glass" ${currentPage >= totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">Ďalšia ▶</button>
+      `;
+    }
+
+    function changePage(p) {
+      currentPage = p;
+      filterAndRender();
+      document.getElementById('library-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function handleCardClick(id) {
+      const style = allStyles.find(s => s.id === id);
+      if (!style) return;
+      if (!style.isFree && !userState.isPremium) {
+        showToast('🔒 Tento štýl vyžaduje Premium balík!');
+        scrollToPricing();
+        return;
+      }
+      copyText(style.tags);
+    }
+
+    /* ==========================================
+       6. DYNAMICKÝ AI MIXÉR & NEOPAKUJÚCI SA AI CHAT
+    ========================================== */
+    const recentMixSignatures = new Set();
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function buildFreshHybridMix(catA, catB, customBoost, customBpm) {
+      let poolA = allStyles.filter(s => s.category === catA);
+      let poolB = allStyles.filter(s => s.category === catB);
+      if (poolA.length === 0) poolA = allStyles;
+      if (poolB.length === 0) poolB = allStyles;
+
+      let attempt = 0;
+      let styleA, styleB, sig;
+      do {
+        styleA = pickRandom(poolA);
+        styleB = pickRandom(poolB);
+        sig = `${styleA.id}-${styleB.id}-${attempt}`;
+        attempt++;
+      } while ((styleA.id === styleB.id || recentMixSignatures.has(sig)) && attempt < 25);
+
+      recentMixSignatures.add(sig);
+      if (recentMixSignatures.size > 200) recentMixSignatures.clear();
+
+      const kick = pickRandom(KICK_PUNCHES);
+      const tex = pickRandom(BASS_TEXTURES);
+      const finish = pickRandom(MIX_FINISHES);
+      const hz = Math.floor((styleA.hz + styleB.hz) / 2);
+      const dropTag = pickRandom(['[Heavy Bass Drop]', '[Explosive Kick Impact]', '[Acid 303 Bass Drop]', '[Seismic Sub Switch]', '[Club PA Overload]']);
+
+      const boostPart = customBoost || `${kick}, ${tex}`;
+      const bpmPart = customBpm || styleA.bpm;
+
+      return {
+        styleA,
+        styleB,
+        prompt: `${styleA.name} x ${styleB.name} fusion, ${boostPart}, ${hz}hz sub-bass booster, ${bpmPart}, ${finish}, ${dropTag}`
+      };
+    }
+
+    async function runAIMixer(isRandom) {
+      if (!(await consumeCredit())) return;
+
+      const baseSelect = document.getElementById('mix-base');
+      const fusionSelect = document.getElementById('mix-fusion');
+      const boostSelect = document.getElementById('mix-boost');
+      const bpmSelect = document.getElementById('mix-bpm');
+
+      const catA = isRandom ? pickRandom(CATEGORY_BLUEPRINTS).id : baseSelect.value;
+      const catB = isRandom ? pickRandom(CATEGORY_BLUEPRINTS).id : fusionSelect.value;
+      const boost = isRandom ? null : boostSelect.value;
+      const bpm = isRandom ? null : bpmSelect.value;
+
+      const mix = buildFreshHybridMix(catA, catB, boost, bpm);
+      document.getElementById('ai-mixer-output').innerText = mix.prompt;
+      showToast(`⚡ Namixované: ${mix.styleA.name} × ${mix.styleB.name}`);
+    }
+
+    function toggleChat() {
+      document.getElementById('chat-widget').classList.toggle('open');
+    }
+
+    async function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (!(await consumeCredit())) return;
+
+      const box = document.getElementById('chat-messages');
+      box.innerHTML += `<div class="msg user">${escapeHtml(text)}</div>`;
+      input.value = '';
+      box.scrollTop = box.scrollHeight;
+
+      setTimeout(() => {
+        const reply = generateDynamicChatMix(text);
+        box.innerHTML += `
+          <div class="msg bot">
+            ${reply.explanation}
+            <div class="chat-copy-tag" onclick="copyText(this.innerText)">${reply.tags}</div>
+            <div style="font-size:0.7rem; color:var(--muted); margin-top:4px;">(Klikni na prompt vyššie pre skopírovanie do Suno)</div>
+          </div>
+        `;
+        box.scrollTop = box.scrollHeight;
+      }, 300);
+    }
+
+    function generateDynamicChatMix(query) {
+      const q = query.toLowerCase();
+
+      // Rozpoznanie všetkých požadovaných žánrov z textu používateľa
+      const detectedCats = [];
+      if (q.includes('acid') || q.includes('303')) detectedCats.push('Acid Bass & 303');
+      if (q.includes('edm') || q.includes('house') || q.includes('slap') || q.includes('klub') || q.includes('club')) detectedCats.push('EDM & Bass House');
+      if (q.includes('big room') || q.includes('electro') || q.includes('festival')) detectedCats.push('Big Room & Electro');
+      if (q.includes('dubstep') || q.includes('riddim') || q.includes('wobble') || q.includes('tearout')) detectedCats.push('Dubstep & Tearout');
+      if (q.includes('phonk') || q.includes('drift') || q.includes('auto') || q.includes('car') || q.includes('brazil')) detectedCats.push('Phonk & Automotivo');
+      if (q.includes('dnb') || q.includes('drum') || q.includes('neuro') || q.includes('jungle')) detectedCats.push('Drum & Bass / Neuro');
+      if (q.includes('hard') || q.includes('raw') || q.includes('gabber') || q.includes('zaag') || q.includes('french')) detectedCats.push('Hardstyle & Raw');
+      if (q.includes('trap') || q.includes('drill') || q.includes('808')) detectedCats.push('Trap & Drill 808');
+      if (q.includes('future') || q.includes('melod') || q.includes('cyber') || q.includes('color')) detectedCats.push('Future & Melodic Bass');
+      if (q.includes('techno') || q.includes('garage') || q.includes('break') || q.includes('psy')) detectedCats.push('Techno & Breakbeat');
+
+      // Ak používateľ napísal iba jeden štýl, spárujeme ho s kontrastným alebo doplnkovým basovým štýlom
+      let cat1 = detectedCats[0] || pickRandom(CATEGORY_BLUEPRINTS).id;
+      let cat2 = detectedCats[1] || pickRandom(CATEGORY_BLUEPRINTS.filter(c => c.id !== cat1)).id;
+
+      // Ak chce extra tvrdé údery
+      let customPunch = null;
+      if (q.includes('uder') || q.includes('úder') || q.includes('kick') || q.includes('tvrd') || q.includes('siln') || q.includes('brutal') || q.includes('extrem')) {
+        customPunch = `${pickRandom(KICK_PUNCHES)}, brickwall sub-kick impact, maxed analog transient, ${pickRandom(BASS_TEXTURES)}`;
+      }
+
+      const mix = buildFreshHybridMix(cat1, cat2, customPunch, null);
+
+      const intros = [
+        `Namixoval som čerstvú fúziu <strong>${mix.styleA.name}</strong> × <strong>${mix.styleB.name}</strong> s tvrdým úderom:`,
+        `Tu je úplne nový basový hybrid spájajúci <strong>${mix.styleA.category}</strong> a <strong>${mix.styleB.category}</strong>:`,
+        `Pre tento dopyt som vybral z knižnice <strong>${mix.styleA.name}</strong> a zosilnil ho cez <strong>${mix.styleB.name}</strong>:`
+      ];
+
+      return {
+        explanation: pickRandom(intros),
+        tags: mix.prompt
+      };
+    }
+
+    /* ==========================================
+       7. PLATOBNÁ BRÁNA & SPRÁVA PREDPLATNÉHO
+    ========================================== */
+    let selectedCheckout = null;
+
+    function scrollToPricing() {
+      document.getElementById('pricing-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function openCheckout(name, price, durationMs) {
+      selectedCheckout = { name, price, durationMs };
+      document.getElementById('pay-plan-name').innerText = name;
+      document.getElementById('pay-plan-price').innerText = price.toFixed(2) + ' €';
+      document.getElementById('checkout-modal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function formatCardNum(el) {
+      let v = el.value.replace(/\D/g, '').substring(0, 16);
+      el.value = v.replace(/(.{4})/g, '$1 ').trim();
+      document.getElementById('preview-num').innerText = el.value || '•••• •••• •••• ••••';
+      document.getElementById('card-brand').innerText = v.startsWith('4') ? 'VISA' : v.startsWith('5') ? 'MASTERCARD' : 'KARTA';
+    }
+
+    function formatExp(el) {
+      let v = el.value.replace(/\D/g, '').substring(0, 4);
+      if (v.length >= 3) v = v.substring(0, 2) + '/' + v.substring(2);
+      el.value = v;
+      document.getElementById('preview-exp').innerText = v || 'MM/RR';
+    }
+
+    async function processPayment(e) {
+      e.preventDefault();
+      if (!selectedCheckout) return;
+
+      userState.isPremium = true;
+      userState.planName = selectedCheckout.name;
+      userState.expiresAt = Date.now() + selectedCheckout.durationMs;
+
+      await dbSaveUser(userState);
+      closeModal('checkout-modal');
+      updateHeaderUI();
+      filterAndRender();
+      showToast(`👑 Platba úspešná! Aktivoval si ${selectedCheckout.name} (587 štýlov odomknutých).`);
+    }
+
+    function openAccountModal() {
+      renderAccountDetails();
+      document.getElementById('account-modal').classList.add('open');
+    }
+
+    function renderAccountDetails() {
+      const el = document.getElementById('account-details');
+      const status = userState.isPremium
+        ? `<span style="color:var(--neon-2); font-weight:700;">AKTÍVNE PREMIUM (${userState.planName})</span>`
+        : `<span style="color:#ff70a6; font-weight:700;">BEZPLATNÁ VERZIA (Zamknuté Premium štýly)</span>`;
+      const exp = userState.expiresAt
+        ? `${new Date(userState.expiresAt).toLocaleString('sk-SK')} (zostáva ${formatRemaining(Math.max(0, userState.expiresAt - Date.now()))})`
+        : 'Žiadne aktívne predplatné';
+
+      el.innerHTML = `
+        <div><strong>Stav v IndexedDB:</strong> ${status}</div>
+        <div><strong>Expirácia predplatného:</strong> ${exp}</div>
+        <div><strong>Denné AI Kredity:</strong> ${userState.isPremium ? 'Neobmedzené' : userState.credits + ' / 10 (reset o polnoci)'}</div>
+        <div><strong>Odomknuté štýly:</strong> ${userState.isPremium ? '587 / 587' : '45 / 587'}</div>
+      `;
+    }
+
+    async function simulateFastExpiry() {
+      userState.isPremium = true;
+      userState.planName = 'Test Expirácie';
+      userState.expiresAt = Date.now() + 5000;
+      await dbSaveUser(userState);
+      updateHeaderUI();
+      filterAndRender();
+      showToast('⏱️ Premium vyprší presne o 5 sekúnd – sleduj automatické uzamknutie!');
+    }
+
+    async function forceExpireNow() {
+      userState.isPremium = false;
+      userState.planName = 'Free Verzia';
+      userState.expiresAt = null;
+      await dbSaveUser(userState);
+      updateHeaderUI();
+      filterAndRender();
+      showToast('🔒 Premium bolo odstránené z IndexedDB. Štýly sú uzamknuté.');
+    }
+
+    /* ==========================================
+       8. POMOCNÉ FUNKCIE & ŠTART APLIKÁCIE
+    ========================================== */
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => {
+        showToast('📋 Skopírované pre Suno AI!');
+      });
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    async function init() {
+      await openDatabase();
+
+      let existing = await dbGetAllStyles();
+      if (existing.length !== 587) {
+        existing = buildUnique587Styles();
+        await dbSaveAllStyles(existing);
+      }
+      allStyles = existing.sort((a, b) => a.id - b.id);
+      document.getElementById('db-count').innerText = allStyles.length;
+      document.getElementById('total-styles-label').innerText = allStyles.length;
+
+      const savedUser = await dbGetUser();
+      if (savedUser) {
+        userState = savedUser;
+      } else {
+        await dbSaveUser(userState);
+      }
+
+      await checkSystemTimers();
+      renderCategoryBoxes();
+      filterAndRender();
+
+      setInterval(checkSystemTimers, 1000);
+    }
+
+    init();
+  </script>
 </body>
 </html>
